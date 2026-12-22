@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "node-terminal",
+      "name": "Order Service: Frontend",
+      "request": "launch",
+      "command": "npm run dev -- --host 127.0.0.1 --port 5173 --strictPort",
+      "cwd": "${workspaceFolder}",
+      "preLaunchTask": "Order Service: Install Frontend Dependencies"
+    }
+  ]
+}
