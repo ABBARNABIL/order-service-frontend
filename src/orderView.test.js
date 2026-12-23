@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-import { getOrderSummary, getVisibleOrders } from './orderView.js'
+import { canDeleteOrder, getOrderSummary, getVisibleOrders } from './orderView.js'
 
 const orders = [
   {
@@ -90,4 +90,8 @@ test('deriving visible orders does not mutate the loaded list', () => {
   getVisibleOrders(orders, { search: '', status: 'ALL', sort: 'oldest' })
 
   assert.deepEqual(orders.map((order) => order.id), originalIds)
+})
+
+test('only pending orders can be deleted', () => {
+  assert.deepEqual(orders.filter(canDeleteOrder).map((order) => order.id), [1])
 })

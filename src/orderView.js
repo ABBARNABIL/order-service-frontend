@@ -1,5 +1,9 @@
 const ACTIVE_STATUSES = new Set(['PENDING', 'PROCESSING'])
 
+export function canDeleteOrder(order) {
+  return order.status === 'PENDING'
+}
+
 function timestamp(value) {
   const parsed = Date.parse(value)
   return Number.isNaN(parsed) ? 0 : parsed
