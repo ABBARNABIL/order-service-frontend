@@ -1,4 +1,5 @@
 import React from 'react'
+import { canDeleteOrder } from '../orderView.js'
 
 const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -34,8 +35,11 @@ export default function OrderTable({
   loading,
   loadError,
   updatingId,
+  deletingId,
+  deleteDisabled,
   onRetry,
   onStatusChange,
+  onDelete,
 }) {
   let tableBody
 
@@ -47,12 +51,13 @@ export default function OrderTable({
         <td><span /></td>
         <td><span /></td>
         <td><span /></td>
+        <td><span /></td>
       </tr>
     ))
   } else if (loadError && totalCount === 0) {
     tableBody = (
       <tr>
-        <td className="table-message" colSpan="5">
+        <td className="table-message" colSpan="6">
           <strong>Orders could not be loaded.</strong>
           <span>{loadError}</span>
           <button className="text-button" type="button" onClick={onRetry}>Try again</button>
@@ -62,7 +67,7 @@ export default function OrderTable({
   } else if (orders.length === 0) {
     tableBody = (
       <tr>
-        <td className="table-message" colSpan="5">
+        <td className="table-message" colSpan="6">
           <strong>{totalCount === 0 ? 'No orders yet.' : 'No matching orders.'}</strong>
           <span>
             {totalCount === 0
@@ -75,6 +80,8 @@ export default function OrderTable({
   } else {
     tableBody = orders.map((order) => {
       const updating = updatingId === order.id
+      const deleting = deletingId === order.id
+      const cannotDelete = updating || deleteDisabled
       return (
         <tr key={order.id}>
           <td className="order-id">#{order.id}</td>
@@ -91,7 +98,7 @@ export default function OrderTable({
                 id={`status-${order.id}`}
                 className="row-status-select"
                 value={order.status}
-                disabled={updating}
+                disabled={updating || deleting}
                 onChange={(event) => onStatusChange(order, event.target.value)}
               >
                 {statuses.map((status) => (
@@ -99,6 +106,21 @@ export default function OrderTable({
                 ))}
               </select>
             </div>
+          </td>
+          <td>
+            {canDeleteOrder(order) && (
+              <button
+                className="text-button delete-order-button"
+                type="button"
+                aria-label={`Delete order ${order.id}`}
+                aria-disabled={cannotDelete}
+                onClick={(event) => {
+                  if (!cannotDelete) onDelete(order, event.currentTarget)
+                }}
+              >
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            )}
           </td>
         </tr>
       )
@@ -122,6 +144,7 @@ export default function OrderTable({
               <th scope="col">Created</th>
               <th scope="col">Amount</th>
               <th scope="col">Status</th>
+              <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>{tableBody}</tbody>

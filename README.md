@@ -43,6 +43,7 @@ The single-page workspace keeps all demo data in the backend orders API and adds
 - customer or exact order-ID search
 - status filtering and date/amount sorting
 - inline status updates
+- pending-order deletion with confirmation (requires backend support for `DELETE /api/orders/{id}`)
 - create-order validation and customer-total lookup
 - responsive layouts, native dialog behavior, keyboard focus states, and text-based status indicators
 
@@ -55,4 +56,4 @@ npm test
 npm run build
 ```
 
-Tests use Node's built-in test runner for search, filtering, sorting, and summary calculations.
+Tests use Node's built-in test runner for search, filtering, sorting, summary calculations, and the order deletion contract.
