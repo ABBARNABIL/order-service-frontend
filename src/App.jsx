@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react'
-import { createOrder, getCustomerTotal, getOrders, updateOrderStatus } from './api.js'
+import React, { useEffect, useRef, useState } from 'react'
+import { createOrder, deleteOrder, getCustomerTotal, getOrders, updateOrderStatus } from './api.js'
 import CreateOrderDialog from './components/CreateOrderDialog.jsx'
+import DeleteOrderDialog from './components/DeleteOrderDialog.jsx'
 import OrderTable from './components/OrderTable.jsx'
 import SummaryStrip from './components/SummaryStrip.jsx'
 import { getOrderSummary, getVisibleOrders } from './orderView.js'
@@ -13,6 +14,7 @@ const currency = new Intl.NumberFormat('en-US', {
 export default function App() {
   const [orders, setOrders] = useState([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [lastUpdated, setLastUpdated] = useState(null)
   const [activity, setActivity] = useState({ type: 'neutral', message: '' })
@@ -24,6 +26,9 @@ export default function App() {
   const [createOpen, setCreateOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [updatingId, setUpdatingId] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
+  const searchRef = useRef(null)
 
   const [totalCustomer, setTotalCustomer] = useState('alice')
   const [totalResult, setTotalResult] = useState(null)
@@ -31,6 +36,7 @@ export default function App() {
   const [totalError, setTotalError] = useState('')
 
   async function refresh({ announce = false } = {}) {
+    setRefreshing(true)
     setLoadError('')
     if (!orders.length) setLoading(true)
     try {
@@ -42,6 +48,7 @@ export default function App() {
       setActivity({ type: 'error', message: `Refresh failed: ${err.message}` })
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }
 
@@ -81,6 +88,25 @@ export default function App() {
     }
   }
 
+  async function handleDelete(confirmed) {
+    const { order, trigger } = deleteTarget
+    setDeleteTarget(null)
+    if (!confirmed) return
+
+    setDeletingId(order.id)
+    try {
+      await deleteOrder(order.id)
+      if (document.activeElement === trigger) searchRef.current?.focus()
+      setOrders((current) => current.filter((item) => item.id !== order.id))
+      setLastUpdated(new Date())
+      setActivity({ type: 'success', message: `Order #${order.id} deleted.` })
+    } catch (err) {
+      setActivity({ type: 'error', message: `Order #${order.id} could not be deleted: ${err.message}` })
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
   async function handleTotal(event) {
     event.preventDefault()
     const customer = totalCustomer.trim()
@@ -117,8 +143,8 @@ export default function App() {
             </div>
           </div>
           <div className="header-actions">
-            <button className="button-secondary" type="button" disabled={loading} onClick={() => refresh({ announce: true })}>
-              {loading ? 'Refreshing...' : 'Refresh'}
+            <button className="button-secondary" type="button" disabled={loading || refreshing || deletingId !== null} onClick={() => refresh({ announce: true })}>
+              {loading || refreshing ? 'Refreshing...' : 'Refresh'}
             </button>
             <button className="button-primary" type="button" onClick={() => setCreateOpen(true)}>
               New order
@@ -156,6 +182,7 @@ export default function App() {
                 <span>Search</span>
                 <input
                   id="order-search"
+                  ref={searchRef}
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
@@ -200,8 +227,11 @@ export default function App() {
               loading={loading}
               loadError={loadError}
               updatingId={updatingId}
+              deletingId={deletingId}
+              deleteDisabled={refreshing || deleteTarget !== null || deletingId !== null}
               onRetry={refresh}
               onStatusChange={handleStatusChange}
+              onDelete={(order, trigger) => setDeleteTarget({ order, trigger })}
             />
           </div>
 
@@ -245,6 +275,7 @@ export default function App() {
         onClose={() => setCreateOpen(false)}
         onSubmit={handleCreate}
       />
+      <DeleteOrderDialog order={deleteTarget?.order} onClose={handleDelete} />
     </div>
   )
 }

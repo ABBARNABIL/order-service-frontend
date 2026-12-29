@@ -16,6 +16,7 @@ async function handle(res) {
     }
     throw new Error(detail || `Request failed (${res.status} ${res.statusText})`)
   }
+  if (res.status === 204) return
   const contentType = res.headers.get('content-type') || ''
   return contentType.includes('application/json') ? res.json() : res.text()
 }
@@ -39,4 +40,8 @@ export function getCustomerTotal(customer) {
 export function updateOrderStatus(id, status) {
   const nextStatus = encodeURIComponent(status)
   return fetch(`${BASE}/${id}/status?status=${nextStatus}`, { method: 'PATCH' }).then(handle)
+}
+
+export function deleteOrder(id) {
+  return fetch(`${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(handle)
 }
